@@ -13,7 +13,7 @@
     fullShownKeys: new Set(),
     editingKey: null,
     searchQuery: '',
-    sortMode: 'name',
+    sortMode: 'size',
     undoSnapshot: null,
     undoLabel: '',
     pendingImport: null,
@@ -496,7 +496,7 @@
     updateJsonStatus(textarea, statusEl);
   }
 
-  function buildKeyRow(entry) {
+  function buildKeyRow(entry, totalUtf16Bytes) {
     const { key, value, utf16Bytes, isJson } = entry;
     const isExpanded = state.expandedKeys.has(key);
     const isEditing = state.editingKey === key;
@@ -527,6 +527,12 @@
       titleRow.appendChild(makeEl('span', 'badge badge-json', 'JSON'));
     }
     titleRow.appendChild(makeEl('span', 'badge badge-size', U.formatBytes(utf16Bytes)));
+    const pctMax = makeEl('span', 'badge badge-pct', `${U.formatPercent(utf16Bytes, U.APPROX_QUOTA_BYTES)} of max`);
+    pctMax.title = 'Percent of approx. 5.00 MB UTF-16 quota';
+    titleRow.appendChild(pctMax);
+    const pctCurrent = makeEl('span', 'badge badge-pct', `${U.formatPercent(utf16Bytes, totalUtf16Bytes)} of current`);
+    pctCurrent.title = 'Percent of current localStorage total';
+    titleRow.appendChild(pctCurrent);
     toggle.appendChild(titleRow);
 
     const previewLine = value.replace(/\s+/g, ' ').slice(0, PREVIEW_CHARS);
@@ -703,9 +709,10 @@
       return;
     }
 
+    const totalUtf16Bytes = U.mapTotalUtf16Bytes(state.snapshot);
     const fragment = document.createDocumentFragment();
     for (const entry of filtered) {
-      fragment.appendChild(buildKeyRow(entry));
+      fragment.appendChild(buildKeyRow(entry, totalUtf16Bytes));
     }
     el.keyList.replaceChildren(fragment);
   }

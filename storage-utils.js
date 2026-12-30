@@ -328,6 +328,17 @@
     return `localstorage-${safeHost}-${stamp}.json`;
   }
 
+  function formatPercent(part, total) {
+    if (!Number.isFinite(part) || !Number.isFinite(total) || total <= 0 || part <= 0) {
+      return '0.0%';
+    }
+    const pct = (part / total) * 100;
+    if (pct < 0.01) {
+      return '<0.01%';
+    }
+    return pct < 1 ? `${pct.toFixed(2)}%` : `${pct.toFixed(1)}%`;
+  }
+
   return {
     FORMAT_ID,
     FORMAT_VERSION,
@@ -335,6 +346,7 @@
     utf8ByteLength,
     utf16ByteLength,
     formatBytes,
+    formatPercent,
     tryParseJson,
     snapshotStorage,
     mapTotalUtf16Bytes,

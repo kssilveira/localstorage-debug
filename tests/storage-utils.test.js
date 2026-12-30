@@ -185,6 +185,13 @@ test('byte helpers, formatBytes, tryParseJson, and makeExportFilename', () => {
   assert.equal(U.formatBytes(2048), '2.00 KB');
   assert.equal(U.formatBytes(2 * 1024 * 1024), '2.00 MB');
 
+  assert.equal(U.formatPercent(0, 100), '0.0%');
+  assert.equal(U.formatPercent(50, 0), '0.0%');
+  assert.equal(U.formatPercent(1, 100000), '<0.01%');
+  assert.equal(U.formatPercent(25, 10000), '0.25%');
+  assert.equal(U.formatPercent(2692, 10000), '26.9%');
+  assert.equal(U.formatPercent(100, 100), '100.0%');
+
   assert.deepEqual(U.tryParseJson('{"ok":true}'), { ok: true, value: { ok: true } });
   assert.equal(U.tryParseJson('   ').ok, false);
   assert.equal(U.tryParseJson('not json').ok, false);

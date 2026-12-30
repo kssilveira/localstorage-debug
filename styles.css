@@ -489,6 +489,12 @@ p {
   color: var(--info-text);
 }
 
+.badge-pct {
+  background: var(--card);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
 .warning-box {
   background: var(--warning-bg);
   color: var(--warning-text);
