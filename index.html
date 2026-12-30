@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>localStorage Debug</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="card header">
+      <div class="header-top">
+        <div>
+          <h1>localStorage Debug</h1>
+          <p class="origin-row">
+            <span class="label">Origin:</span>
+            <code id="origin-pill" class="pill">—</code>
+          </p>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="undo-btn" class="btn btn-warning" hidden>Undo Last Change</button>
+          <button type="button" id="refresh-btn" class="btn btn-secondary">Refresh</button>
+        </div>
+      </div>
+
+      <div class="stats-grid" aria-label="Storage summary">
+        <div class="stat">
+          <span class="stat-label">Keys</span>
+          <strong id="stat-keys" class="stat-value">0</strong>
+        </div>
+        <div class="stat">
+          <span class="stat-label">UTF-16 Size (approx. quota)</span>
+          <strong id="stat-utf16" class="stat-value">0 B</strong>
+        </div>
+        <div class="stat">
+          <span class="stat-label">UTF-8 Size</span>
+          <strong id="stat-utf8" class="stat-value">0 B</strong>
+        </div>
+        <div class="stat" id="stat-estimate-wrap" hidden>
+          <span class="stat-label">Origin Storage Estimate</span>
+          <strong id="stat-estimate" class="stat-value">—</strong>
+        </div>
+      </div>
+
+      <div class="quota-wrap">
+        <div class="quota-track" role="progressbar" aria-label="Approximate localStorage usage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="quota-bar-track">
+          <div class="quota-fill" id="quota-bar-fill"></div>
+        </div>
+        <p class="quota-caption" id="quota-caption">0 B / 5.00 MB (0.0%)</p>
+      </div>
+    </header>
+
+    <div id="status-banner" class="status-banner" role="status" aria-live="polite" hidden></div>
+
+    <section class="card" aria-labelledby="export-heading">
+      <div class="section-header">
+        <h2 id="export-heading">Export</h2>
+        <div class="inline-actions">
+          <button type="button" id="select-filtered-btn" class="btn btn-ghost btn-sm">Select Filtered</button>
+          <button type="button" id="clear-selection-btn" class="btn btn-ghost btn-sm">Clear Selection</button>
+        </div>
+      </div>
+
+      <div class="scope-row" role="radiogroup" aria-label="Export scope">
+        <label class="radio-pill">
+          <input type="radio" name="export-scope" value="all" checked>
+          <span id="scope-all-label">All keys (0)</span>
+        </label>
+        <label class="radio-pill">
+          <input type="radio" name="export-scope" value="selected">
+          <span id="scope-selected-label">Selected keys (0)</span>
+        </label>
+      </div>
+
+      <div class="button-row">
+        <button type="button" id="export-download-btn" class="btn btn-primary">Download JSON</button>
+        <button type="button" id="export-copy-btn" class="btn btn-secondary">Copy JSON</button>
+        <button type="button" id="export-share-btn" class="btn btn-secondary" hidden>Share</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="import-heading">
+      <h2 id="import-heading">Import</h2>
+
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Choose or drop a JSON export file">
+        <input type="file" id="import-file-input" accept=".json,application/json" hidden>
+        <p class="dropzone-title">Tap to choose a JSON file or drop it here</p>
+        <p class="dropzone-sub">Accepts exports from this tool or any flat JSON object</p>
+      </div>
+
+      <div class="field">
+        <label for="import-paste">Or paste JSON</label>
+        <textarea id="import-paste" class="mono-input" rows="5" spellcheck="false" placeholder='{"format":"localstorage-debug","version":1,"data":{...}}'></textarea>
+        <div class="button-row">
+          <button type="button" id="preview-paste-btn" class="btn btn-secondary">Preview Pasted JSON</button>
+        </div>
+      </div>
+
+      <fieldset class="mode-group">
+        <legend>Import mode</legend>
+        <label class="radio-option">
+          <input type="radio" name="import-mode" value="merge-overwrite" checked>
+          <span><strong>Merge (overwrite matching)</strong> — add new keys, overwrite colliding keys, keep untouched keys.</span>
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="import-mode" value="merge-keep">
+          <span><strong>Merge (keep existing)</strong> — only add keys that do not currently exist.</span>
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="import-mode" value="replace">
+          <span><strong>Replace all (clear first)</strong> — wipe current localStorage and write only imported keys.</span>
+        </label>
+      </fieldset>
+
+      <div id="import-preview" class="preview-panel" hidden>
+        <div class="preview-header">
+          <h3>Import Preview &amp; Diff</h3>
+          <span id="preview-meta" class="muted"></span>
+        </div>
+
+        <div id="preview-badges" class="badge-row"></div>
+        <p id="preview-size-note" class="muted"></p>
+        <p id="preview-warning" class="warning-box" hidden></p>
+
+        <details id="preview-diff-details" class="diff-details">
+          <summary>View key-level diff</summary>
+          <div id="preview-diff-list" class="diff-list"></div>
+        </details>
+
+        <div class="button-row">
+          <button type="button" id="apply-import-btn" class="btn btn-primary">Apply Import</button>
+          <button type="button" id="backup-current-btn" class="btn btn-secondary">Download Current Backup</button>
+          <button type="button" id="cancel-import-btn" class="btn btn-ghost">Cancel</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="inspector-heading">
+      <div class="section-header">
+        <h2 id="inspector-heading">Keys Inspector</h2>
+        <div class="inline-actions">
+          <button type="button" id="toggle-add-btn" class="btn btn-primary btn-sm">+ Add Key</button>
+          <button type="button" id="clear-all-btn" class="btn btn-danger btn-sm">Clear All</button>
+        </div>
+      </div>
+
+      <form id="add-key-form" class="add-form" hidden>
+        <h3>Add New Key</h3>
+        <div class="field">
+          <label for="add-key-input">Key</label>
+          <input type="text" id="add-key-input" class="mono-input" autocomplete="off" spellcheck="false" required placeholder="my-app-key">
+        </div>
+        <div class="field">
+          <div class="label-row">
+            <label for="add-value-input">Value</label>
+            <button type="button" id="add-format-json-btn" class="btn btn-ghost btn-sm">Format JSON</button>
+          </div>
+          <textarea id="add-value-input" class="mono-input" rows="5" spellcheck="false" placeholder='{"hello":"world"}'></textarea>
+          <span id="add-json-status" class="muted"></span>
+        </div>
+        <div class="button-row">
+          <button type="submit" class="btn btn-primary">Save</button>
+          <button type="button" id="add-cancel-btn" class="btn btn-ghost">Cancel</button>
+        </div>
+      </form>
+
+      <div class="toolbar">
+        <input type="search" id="search-input" class="search-input" placeholder="Filter by key or value…" aria-label="Filter by key or value">
+        <select id="sort-select" class="select-input" aria-label="Sort keys">
+          <option value="name">Name (A–Z)</option>
+          <option value="size">Size (Largest)</option>
+          <option value="json">JSON first</option>
+        </select>
+      </div>
+
+      <p id="inspector-count" class="muted"></p>
+      <div id="key-list" class="key-list"></div>
+    </section>
+
+    <footer class="footer muted">
+      Runs 100% locally in your browser. Zero external requests, zero analytics.
+    </footer>
+  </div>
+
+  <script src="storage-utils.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
